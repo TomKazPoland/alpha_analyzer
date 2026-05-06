@@ -117,6 +117,34 @@ async function loadInstrumentChart() {
   }
 }
 
+async function loadLlmFeedback() {
+  const root = document.getElementById("chart-root");
+  if (!root) return;
+
+  const statusEl = document.getElementById("llm-feedback-status");
+  const textEl = document.getElementById("llm-feedback-text");
+  const llmUrl = root.dataset.llmUrl;
+
+  if (!statusEl || !textEl || !llmUrl) return;
+
+  try {
+    statusEl.textContent = "Loading LLM comment...";
+    const resp = await fetch(llmUrl);
+    const data = await resp.json();
+
+    if (!resp.ok || data.status !== "ok") {
+      throw new Error(data.error || `HTTP ${resp.status}`);
+    }
+
+    textEl.textContent = data.feedback;
+    statusEl.textContent = `LLM comment loaded for ${data.symbol}, period ${data.period}`;
+  } catch (err) {
+    statusEl.textContent = `LLM comment load failed: ${err.message}`;
+    textEl.textContent = "";
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   loadInstrumentChart();
+  loadLlmFeedback();
 });

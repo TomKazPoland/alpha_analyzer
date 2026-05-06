@@ -63,6 +63,7 @@
     data-symbol="{{ analysis['instrument']['symbol'] }}"
     data-period="{{ analysis['selected_period'] }}"
     data-chart-url="{{ url_for('instrument_chart', symbol=analysis['instrument']['symbol'], period=analysis['selected_period']) }}"
+    data-llm-url="{{ url_for('instrument_llm_feedback', symbol=analysis['instrument']['symbol'], period=analysis['selected_period']) }}"
   >
     <p id="chart-status">Waiting for chart load...</p>
     <canvas id="chart-canvas" width="1000" height="420"></canvas>
@@ -71,6 +72,12 @@
       <span>Red = trend</span>
     </div>
     <pre id="chart-pre" style="display:none;"></pre>
+
+    <section id="llm-feedback-section">
+      <h2>LLM comment</h2>
+      <p id="llm-feedback-status">Waiting for LLM comment...</p>
+      <div id="llm-feedback-text"></div>
+    </section>
   </div>
 
   <p>Chart endpoint: {{ url_for('instrument_chart', symbol=analysis["instrument"]["symbol"], period=analysis["selected_period"]) }}</p>
