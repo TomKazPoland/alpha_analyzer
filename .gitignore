@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.venv310/
+data/
+logs/
+storage/
+tmp/
+archive/
+stderr.log

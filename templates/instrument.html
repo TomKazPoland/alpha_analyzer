@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>{{ title }}</title>
+  <style>
+    .period-links a {
+      display: inline-block;
+      margin: 0 8px 8px 0;
+      padding: 6px 10px;
+      border: 1px solid #999;
+      text-decoration: none;
+      color: #111;
+      border-radius: 4px;
+    }
+    .period-links a.active {
+      font-weight: bold;
+      border-width: 2px;
+    }
+    #chart-canvas {
+      border: 1px solid #bbb;
+      max-width: 100%;
+      width: 1000px;
+      height: 420px;
+      display: block;
+      margin-top: 12px;
+    }
+    .legend {
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>{{ analysis["instrument"]["name"] }}</h1>
+  <p>Symbol: {{ analysis["instrument"]["symbol"] }}</p>
+  <p>Provider: {{ analysis["instrument"]["provider"] }}</p>
+  <p>Currency: {{ analysis["instrument"]["currency"] }}</p>
+  <p>Total rows: {{ analysis["price_row_count_total"] }}</p>
+  <p>Rows in selected period: {{ analysis["price_row_count_filtered"] }}</p>
+
+  <h2>Period</h2>
+  <div class="period-links">
+    {% for period in analysis["available_periods"] %}
+      <a
+        href="{{ url_for('instrument_view', symbol=analysis['instrument']['symbol'], period=period) }}"
+        class="{% if period == analysis['selected_period'] %}active{% endif %}"
+      >{{ period }}</a>
+    {% endfor %}
+  </div>
+
+  <h2>Latest values for selected period</h2>
+  <ul>
+    <li>Selected period: {{ analysis["selected_period"] }}</li>
+    <li>Latest date: {{ analysis["latest_date"] }}</li>
+    <li>Latest close: {{ analysis["latest_close"] }}</li>
+    <li>Trend price: {{ analysis["latest_trend"] }}</li>
+    <li>Delta vs trend %: {{ analysis["latest_gap_percent"] }}</li>
+  </ul>
+
+  <h2>Chart</h2>
+  <div
+    id="chart-root"
+    data-symbol="{{ analysis['instrument']['symbol'] }}"
+    data-period="{{ analysis['selected_period'] }}"
+    data-chart-url="{{ url_for('instrument_chart', symbol=analysis['instrument']['symbol'], period=analysis['selected_period']) }}"
+  >
+    <p id="chart-status">Waiting for chart load...</p>
+    <canvas id="chart-canvas" width="1000" height="420"></canvas>
+    <div class="legend">
+      <span>Blue = price</span> |
+      <span>Red = trend</span>
+    </div>
+    <pre id="chart-pre" style="display:none;"></pre>
+  </div>
+
+  <p>Chart endpoint: {{ url_for('instrument_chart', symbol=analysis["instrument"]["symbol"], period=analysis["selected_period"]) }}</p>
+  <p><a href="{{ url_for('index') }}">Back to dashboard</a></p>
+
+  <script src="{{ url_for('static', filename='js/chart.js') }}"></script>
+</body>
+</html>

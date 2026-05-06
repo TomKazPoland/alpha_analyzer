@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>{{ title }}</title>
+</head>
+<body>
+  <h1>Alpha Analyzer</h1>
+  <p>Bootstrap OK.</p>
+
+  <h2>Active instruments</h2>
+  {% if instruments %}
+    <ul>
+    {% for item in instruments %}
+      <li>
+        <strong><a href="{{ url_for('instrument_view', symbol=item['symbol']) }}">{{ item["name"] }}</a></strong>
+        — symbol: {{ item["symbol"] }}
+        — provider: {{ item["provider"] }}
+        — currency: {{ item["currency"] }}
+        — price rows: {{ item["price_rows"] }}
+      </li>
+    {% endfor %}
+    </ul>
+  {% else %}
+    <p>No active instruments.</p>
+  {% endif %}
+
+  <h2>Last import runs</h2>
+  {% if import_runs %}
+    <ul>
+    {% for run in import_runs %}
+      <li>
+        #{{ run["id"] }} — {{ run["symbol"] }} — {{ run["status"] }}
+        — fetched: {{ run["rows_fetched"] }}
+        — inserted: {{ run["rows_inserted"] }}
+        — skipped: {{ run["rows_skipped"] }}
+      </li>
+    {% endfor %}
+    </ul>
+  {% else %}
+    <p>No import runs yet.</p>
+  {% endif %}
+</body>
+</html>
