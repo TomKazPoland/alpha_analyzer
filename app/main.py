@@ -15,6 +15,7 @@ from .market_data.repository import (
 from .market_data.importer import import_csv_file
 from .analytics.trend import linear_trend
 from .analytics.valuation_gap import gap_percent
+from .llm.openai_client import generate_llm_feedback
 
 
 PERIOD_DAYS = {
@@ -148,6 +149,47 @@ def create_app() -> Flask:
             if analysis is None:
                 abort(404)
             return jsonify(analysis["chart"])
+        finally:
+            conn.close()
+
+    @app.get("/api/instrument/<symbol>/llm-feedback")
+    def instrument_llm_feedback(symbol: str):
+        period = normalize_period(request.args.get("period"))
+        conn = connect(app.config["DB_PATH"])
+        try:
+            analysis = build_instrument_analysis(conn, symbol, period)
+            if analysis is None:
+                abort(404)
+
+            prompt = (
+                "Jesteś ostrożnym analitykiem finansowym. "
+                "Na podstawie danych aplikacji Alpha Analyzer napisz krótki komentarz po polsku. "
+                "Nie dawaj rekomendacji inwestycyjnej kup/sprzedaj. "
+                "Skup się na trendzie, odchyleniu ceny od trendu i ryzykach interpretacji.\n\n"
+                f"Symbol: {symbol}\n"
+                f"Okres: {period}\n"
+                f"Nazwa: {analysis.get('name', symbol)}\n"
+                f"Ostatnia data: {analysis.get('latest_date')}\n"
+                f"Ostatnia cena: {analysis.get('latest_close')}\n"
+                f"Wartość trendu: {analysis.get('latest_trend')}\n"
+                f"Gap percent vs trend: {analysis.get('gap_percent')}\n"
+                f"Liczba punktów w okresie: {analysis.get('price_row_count_period')}\n"
+            )
+
+            feedback = generate_llm_feedback(prompt)
+            return jsonify({
+                "status": "ok",
+                "symbol": symbol,
+                "period": period,
+                "feedback": feedback,
+            })
+        except RuntimeError as exc:
+            return jsonify({
+                "status": "error",
+                "symbol": symbol,
+                "period": period,
+                "error": str(exc),
+            }), 502
         finally:
             conn.close()
 
