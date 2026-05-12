@@ -49,13 +49,16 @@ def _limit_words(text: str, max_words: int = 50) -> str:
     return " ".join(words[:max_words]).strip() + "..."
 
 
-def generate_llm_feedback(prompt: str) -> str:
+def generate_llm_feedback(prompt: str, max_output_tokens: int = 1600, timeout_seconds: int = 60) -> str:
     api_key, model = load_openai_settings()
+
+    safe_max_output_tokens = max(160, min(int(max_output_tokens), 8000))
+    safe_timeout_seconds = max(30, min(int(timeout_seconds), 120))
 
     body = {
         "model": model,
         "input": prompt,
-        "max_output_tokens": 160,
+        "max_output_tokens": safe_max_output_tokens,
     }
 
     req = urllib.request.Request(
@@ -69,7 +72,7 @@ def generate_llm_feedback(prompt: str) -> str:
     )
 
     try:
-        with urllib.request.urlopen(req, timeout=30) as response:
+        with urllib.request.urlopen(req, timeout=safe_timeout_seconds) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         error_body = exc.read().decode("utf-8", errors="replace")
@@ -81,4 +84,4 @@ def generate_llm_feedback(prompt: str) -> str:
     if not text:
         raise RuntimeError("OpenAI returned empty text")
 
-    return _limit_words(text, 50)
+    return text.strip()

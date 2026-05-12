@@ -15,7 +15,9 @@ from .market_data.repository import (
 from .market_data.importer import import_csv_file
 from .analytics.trend import linear_trend
 from .analytics.valuation_gap import gap_percent
+import math
 from .llm.openai_client import generate_llm_feedback
+from .llm.prompt_builder import build_advanced_fund_prompt
 
 
 PERIOD_DAYS = {
@@ -77,11 +79,67 @@ def build_instrument_analysis(conn, symbol: str, period: str):
         else None
     )
 
+    technical_indicators = {
+        "trend_deviation_percent": latest_gap_percent,
+        "rsi14": None,
+        "volatility_percent": None,
+        "max_drawdown_percent": None,
+        "distance_from_ath_percent": None,
+        "momentum_20d_percent": None,
+    }
+
+    if closes:
+        ath = max(closes)
+        technical_indicators["distance_from_ath_percent"] = (
+            round(((latest_close - ath) / ath) * 100, 4)
+            if latest_close is not None and ath
+            else None
+        )
+
+        returns = [
+            (closes[i] - closes[i - 1]) / closes[i - 1]
+            for i in range(1, len(closes))
+            if closes[i - 1]
+        ]
+        if returns:
+            mean_ret = sum(returns) / len(returns)
+            variance = sum((r - mean_ret) ** 2 for r in returns) / len(returns)
+            technical_indicators["volatility_percent"] = round(math.sqrt(variance) * 100, 4)
+
+        if len(closes) >= 20 and closes[-20]:
+            technical_indicators["momentum_20d_percent"] = round(
+                ((closes[-1] - closes[-20]) / closes[-20]) * 100,
+                4,
+            )
+
+        peak = closes[0]
+        max_drawdown = 0.0
+        for value in closes:
+            peak = max(peak, value)
+            if peak:
+                max_drawdown = min(max_drawdown, ((value - peak) / peak) * 100)
+        technical_indicators["max_drawdown_percent"] = round(max_drawdown, 4)
+
+        if len(closes) >= 15:
+            gains = []
+            losses = []
+            for i in range(len(closes) - 14, len(closes)):
+                delta = closes[i] - closes[i - 1]
+                gains.append(max(delta, 0))
+                losses.append(abs(min(delta, 0)))
+            avg_gain = sum(gains) / 14
+            avg_loss = sum(losses) / 14
+            technical_indicators["rsi14"] = (
+                100.0 if avg_loss == 0
+                else round(100 - (100 / (1 + (avg_gain / avg_loss))), 4)
+            )
+
     chart = {
         "dates": [row["price_date"] for row in filtered_rows],
         "close": closes,
         "trend": [round(v, 6) for v in trend_values],
         "period": period,
+        "technical_indicators": technical_indicators,
     }
 
     return {
@@ -152,7 +210,7 @@ def create_app() -> Flask:
         finally:
             conn.close()
 
-    @app.get("/api/instrument/<symbol>/llm-feedback")
+    @app.route("/api/instrument/<symbol>/llm-feedback", methods=["GET", "POST"])
     def instrument_llm_feedback(symbol: str):
         period = normalize_period(request.args.get("period"))
         conn = connect(app.config["DB_PATH"])
@@ -161,27 +219,99 @@ def create_app() -> Flask:
             if analysis is None:
                 abort(404)
 
-            prompt = (
-                "Jesteś ostrożnym analitykiem finansowym. "
-                "Na podstawie danych aplikacji Alpha Analyzer napisz krótki komentarz po polsku. "
-                "Nie dawaj rekomendacji inwestycyjnej kup/sprzedaj. "
-                "Skup się na trendzie, odchyleniu ceny od trendu i ryzykach interpretacji.\n\n"
-                f"Symbol: {symbol}\n"
-                f"Okres: {period}\n"
-                f"Nazwa: {analysis.get('name', symbol)}\n"
-                f"Ostatnia data: {analysis.get('latest_date')}\n"
-                f"Ostatnia cena: {analysis.get('latest_close')}\n"
-                f"Wartość trendu: {analysis.get('latest_trend')}\n"
-                f"Gap percent vs trend: {analysis.get('gap_percent')}\n"
-                f"Liczba punktów w okresie: {analysis.get('price_row_count_period')}\n"
-            )
+            if request.method == "GET":
+                prompt = (
+                    "Jesteś ostrożnym analitykiem finansowym. "
+                    "Na podstawie danych aplikacji Alpha Analyzer napisz krótki komentarz po polsku. "
+                    "Nie dawaj rekomendacji inwestycyjnej kup/sprzedaj. "
+                    "Skup się na trendzie, odchyleniu ceny od trendu i ryzykach interpretacji.\n\n"
+                    f"Symbol: {symbol}\n"
+                    f"Okres: {period}\n"
+                    f"Nazwa: {analysis.get('instrument', {}).get('name', symbol)}\n"
+                    f"Ostatnia data: {analysis.get('latest_date')}\n"
+                    f"Ostatnia cena: {analysis.get('latest_close')}\n"
+                    f"Wartość trendu: {analysis.get('latest_trend')}\n"
+                    f"Gap percent vs trend: {analysis.get('latest_gap_percent')}\n"
+                    f"Liczba punktów w okresie: {analysis.get('price_row_count_filtered')}\n"
+                )
+                feedback = generate_llm_feedback(prompt, max_output_tokens=160, timeout_seconds=30)
+                return jsonify({
+                    "status": "ok",
+                    "symbol": symbol,
+                    "period": period,
+                    "feedback": feedback,
+                    "mode": "legacy_short_feedback",
+                })
 
-            feedback = generate_llm_feedback(prompt)
+            payload = request.get_json(silent=True) or {}
+            prompt, prompt_meta = build_advanced_fund_prompt(symbol, period, analysis, payload)
+
+            selected_stages = list(prompt_meta["selected_stages"])
+            allowed_stages = {"stage_1"}
+            disallowed_stages = [stage for stage in selected_stages if stage not in allowed_stages]
+            if disallowed_stages:
+                return jsonify({
+                    "status": "error",
+                    "symbol": symbol,
+                    "period": period,
+                    "error": "Only Stage 1 is currently enabled. Other stages are visible but disabled until source/data orchestration is validated.",
+                    "disallowed_stages": disallowed_stages,
+                }), 400
+
+            selected_count = len(selected_stages)
+            max_words = int(prompt_meta["max_words"])
+
+            if selected_count <= 1:
+                requested_output_tokens = min(1200, max(120, int(max_words * 1.5)))
+                feedback = generate_llm_feedback(
+                    prompt,
+                    max_output_tokens=requested_output_tokens,
+                    timeout_seconds=120,
+                )
+                mode = "advanced_stage_analysis"
+                stage_results = []
+            else:
+                stage_results = []
+                feedback_parts = []
+
+                for stage_key in selected_stages:
+                    stage_payload = dict(payload)
+                    stage_payload["stages"] = [stage_key]
+
+                    stage_prompt, stage_prompt_meta = build_advanced_fund_prompt(
+                        symbol,
+                        period,
+                        analysis,
+                        stage_payload,
+                    )
+
+                    stage_output_tokens = min(1200, max(120, int(max_words * 1.5)))
+                    stage_feedback = generate_llm_feedback(
+                        stage_prompt,
+                        max_output_tokens=stage_output_tokens,
+                        timeout_seconds=120,
+                    )
+
+                    stage_results.append({
+                        "stage": stage_key,
+                        "response_chars": len(stage_feedback),
+                        "response_words": len(stage_feedback.split()),
+                        "max_words_requested": max_words,
+                        "prompt_meta": stage_prompt_meta,
+                    })
+                    feedback_parts.append(stage_feedback.strip())
+
+                feedback = "\n\n---\n\n".join(feedback_parts)
+                mode = "advanced_stage_analysis_orchestrated"
+
             return jsonify({
                 "status": "ok",
                 "symbol": symbol,
                 "period": period,
                 "feedback": feedback,
+                "mode": mode,
+                "prompt_meta": prompt_meta,
+                "stage_results": stage_results,
             })
         except RuntimeError as exc:
             return jsonify({

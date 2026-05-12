@@ -28,9 +28,236 @@
     .legend {
       margin-top: 8px;
     }
-  </style>
+    .llm-panel {
+      margin-top: 24px;
+      padding: 16px;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      max-width: 1000px;
+    }
+    .llm-panel.hidden {
+      display: none;
+    }
+    .llm-stage-option {
+      display: block;
+      margin: 8px 0;
+    }
+    .llm-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .llm-form-grid label {
+      display: block;
+      font-weight: bold;
+    }
+    .llm-form-grid input,
+    .llm-form-grid textarea {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    #llm-feedback-text {
+      white-space: pre-wrap;
+      border: 1px solid #ddd;
+      padding: 12px;
+      margin-top: 12px;
+      max-width: 1000px;
+      max-height: 720px;
+      overflow: auto;
+      background: #fafafa;
+    }
+  
+.llm-stage-disabled {
+  opacity: 0.45;
+  color: #6b7280;
+  cursor: not-allowed;
+}
+.llm-stage-disabled input {
+  cursor: not-allowed;
+}
+
+
+.alpha-brand-badge {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  padding: 10px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: right;
+}
+.alpha-brand-badge a {
+  color: #111827;
+  text-decoration: none;
+  font-weight: 700;
+}
+.alpha-brand-badge span {
+  display: block;
+  color: #6b7280;
+  font-weight: 400;
+}
+.alpha-brand-logo {
+  display: block;
+  width: 180px;
+  max-width: 100%;
+  height: auto;
+  margin-bottom: 8px;
+}
+.alpha-page-shell {
+  position: relative;
+  max-width: 1180px;
+  margin: 18px auto;
+  padding: 22px;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+}
+@media (max-width: 760px) {
+  .alpha-brand-badge {
+    position: static;
+    display: inline-block;
+    margin-bottom: 16px;
+    text-align: left;
+  }
+  .alpha-page-shell {
+    margin: 8px;
+    padding: 14px;
+  }
+}
+
+    .momentum-positive,
+    .momentum-negative,
+    .momentum-neutral {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+
+    .momentum-positive {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .momentum-negative {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .momentum-neutral {
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .holder-meaning-positive,
+    .holder-meaning-neutral,
+    .holder-meaning-risk,
+    .holder-meaning-info {
+      display: block;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.35;
+      font-weight: 600;
+    }
+
+    .holder-meaning-positive {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .holder-meaning-neutral {
+      background: #fef9c3;
+      color: #854d0e;
+    }
+
+    .holder-meaning-risk {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .holder-meaning-info {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .market-state-box {
+      margin-top: 18px;
+      margin-bottom: 18px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid #d1d5db;
+      background: #f8fafc;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    .market-state-box h3 {
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+
+    .market-state-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .market-state-item {
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .market-bullish {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .market-bearish {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .market-neutral {
+      background: #f3f4f6;
+      color: #374151;
+    }
+
+    .market-overbought {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .market-oversold {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+</style>
 </head>
 <body>
+
+  <div class="alpha-page-shell">
+    <div class="alpha-brand-badge">
+      <a href="https://potrzebuje.pl" target="_blank" rel="noopener">
+        <img
+          src="/Images/logo.svg"
+          alt="potrzebuje.pl"
+          class="alpha-brand-logo"
+        >
+      </a>
+      <span>AI / LLM implementation lab</span>
+    </div>
+
   <h1>{{ analysis["instrument"]["name"] }}</h1>
   <p>Symbol: {{ analysis["instrument"]["symbol"] }}</p>
   <p>Provider: {{ analysis["instrument"]["provider"] }}</p>
@@ -73,9 +300,59 @@
     </div>
     <pre id="chart-pre" style="display:none;"></pre>
 
-    <section id="llm-feedback-section">
-      <h2>LLM comment</h2>
-      <p id="llm-feedback-status">Waiting for LLM comment...</p>
+    <section id="market-state-box" class="market-state-box">
+      <h3>Market state summary</h3>
+      <div class="market-state-grid">
+        <div id="market-trend-state" class="market-state-item market-neutral">Trend: waiting...</div>
+        <div id="market-momentum-state" class="market-state-item market-neutral">Momentum: waiting...</div>
+        <div id="market-risk-state" class="market-state-item market-neutral">Risk: waiting...</div>
+        <div id="market-heat-state" class="market-state-item market-neutral">Market heat: waiting...</div>
+      </div>
+    </section>
+
+    <section id="technical-indicators-section" class="technical-indicators-panel">
+      <h3>Technical indicators</h3>
+      <div id="technical-indicators-content" class="technical-indicators-empty">
+        Waiting for technical indicators...
+      </div>
+    </section>
+
+    <section id="llm-feedback-section" class="llm-panel">
+      <h2>LLM advanced analysis (OpenAI GPT-4.1)</h2>
+      <button id="llm-feedback-toggle" type="button">Run advanced LLM analysis</button>
+
+      <div id="llm-feedback-form-panel" class="llm-panel hidden">
+        <h3>Select analysis stages</h3>
+
+        <label class="llm-stage-option llm-stage-disabled"><input type="checkbox" name="llm-stage" value="all" disabled> ALL — Disabled until full source/data orchestration is validated.</label>
+        <label class="llm-stage-option"><input type="checkbox" name="llm-stage" value="stage_1" checked> Stage 1 — Formal Parent / Master Fund Identification: Identify the formally confirmed legal Parent/Master/Underlying fund using official evidence only.</label>
+        <label class="llm-stage-option llm-stage-disabled"><input type="checkbox" name="llm-stage" value="stage_2a" disabled> Stage 2A — Portfolio / Wallet Structure: Disabled until portfolio source pack is validated.</label>
+        <label class="llm-stage-option llm-stage-disabled"><input type="checkbox" name="llm-stage" value="stage_2b" disabled> Stage 2B — Historical Analysis: Disabled until Parent NAV history is connected.</label>
+        <label class="llm-stage-option llm-stage-disabled"><input type="checkbox" name="llm-stage" value="stage_2c" disabled> Stage 2C — Geopolitical Analysis: Disabled until live macro/geopolitical sources are connected.</label>
+        <label class="llm-stage-option llm-stage-disabled"><input type="checkbox" name="llm-stage" value="stage_2d1" disabled> Stage 2D/1 — Macroeconomic Analysis: Disabled until macro data sources are connected.</label>
+        <label class="llm-stage-option llm-stage-disabled"><input type="checkbox" name="llm-stage" value="stage_2d2" disabled> Stage 2D/2 — Probabilistic Analysis: Disabled until quant/stat engine is connected.</label>
+        <label class="llm-stage-option llm-stage-disabled"><input type="checkbox" name="llm-stage" value="stage_2d3" disabled> Stage 2D/3 — Scenario Analysis: Disabled until scenario engine is validated.</label>
+        <label class="llm-stage-option llm-stage-disabled"><input type="checkbox" name="llm-stage" value="stage_2d4" disabled> Stage 2D/4 — Quant / Risk Desk Analysis: Disabled until risk engine is connected.</label>
+        <label class="llm-stage-option llm-stage-disabled"><input type="checkbox" name="llm-stage" value="stage_3" disabled> Stage 3 — Institutional Style Interpretation: Disabled until earlier stages are validated.</label>
+        <label class="llm-stage-option llm-stage-disabled"><input type="checkbox" name="llm-stage" value="stage_4" disabled> Stage 4 — Contrarian Analysis: Disabled until external evidence layer is connected.</label>
+        <label class="llm-stage-option llm-stage-disabled"><input type="checkbox" name="llm-stage" value="stage_5" disabled> Stage 5 — Final Summary: Disabled until all source-backed stages are validated.</label>
+
+        <div class="llm-form-grid">
+          <div><label for="llm-fund-child">Fundusz child</label><input id="llm-fund-child" type="text" value="{{ analysis['instrument']['name'] }}" readonly></div>
+          <div><label for="llm-today">Analysis date</label><input id="llm-today" type="text" value="09/05/2026"></div>
+          <div><label for="llm-time-horizon">Time horizon months</label><input id="llm-time-horizon" type="number" min="1" max="120" value="3"></div>
+          <div><label for="llm-upside">Target upside %</label><input id="llm-upside" type="number" step="0.1" value="3"></div>
+          <div><label for="llm-downside">Target downside %</label><input id="llm-downside" type="number" step="0.1" value="-3"></div>
+          <div><label for="llm-max-words">Max words per selected stage</label><input id="llm-max-words" type="number" min="50" max="4000" value="50"></div>
+        </div>
+
+        <label for="llm-custom-question"><strong>Optional custom question</strong></label>
+        <textarea id="llm-custom-question" rows="4"></textarea>
+
+        <p><button id="llm-feedback-submit" type="button">Submit LLM analysis</button></p>
+      </div>
+
+      <p id="llm-feedback-status">LLM analysis not requested.</p>
       <div id="llm-feedback-text"></div>
     </section>
   </div>
@@ -84,5 +361,6 @@
   <p><a href="{{ url_for('index') }}">Back to dashboard</a></p>
 
   <script src="{{ url_for('static', filename='js/chart.js') }}"></script>
+  </div>
 </body>
 </html>
